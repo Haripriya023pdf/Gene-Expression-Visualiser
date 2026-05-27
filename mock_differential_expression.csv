@@ -1,0 +1,20 @@
+Gene,Log2FC,PValue,Description
+STAT3,2.45,0.000034,Signal transducer and activator of transcription 3. Upregulated in response to immune cytokines.
+JAK2,1.82,0.00015,Janus Kinase 2. Essential signaling kinase driving cellular immune cascade.
+VEGFA,3.15,0.0000012,Vascular Endothelial Growth Factor A. Highly upregulated oncogene promoting blood vessel growth (angiogenesis).
+IL10,-1.45,0.0028,Interleukin 10. Anti-inflammatory cytokine downregulated in active disease.
+PTGS2,2.89,0.0000056,Prostaglandin-Endoperoxide Synthase 2 (COX-2). Key enzyme driving inflammatory prostaglandin synthesis.
+BCL2,1.64,0.00085,B-Cell Lymphoma 2. Anti-apoptotic protein upregulated to enhance cellular survival.
+BAX,-1.92,0.00031,BCL2 Associated X Protein. Pro-apoptotic protein downregulated to evade programmed cell death.
+E2F1,2.15,0.000042,E2F Transcription Factor 1. Promotes transition into cell cycle S-phase.
+PCNA,2.78,0.0000021,Proliferating Cell Nuclear Antigen. Vital cofactor for DNA polymerase replication.
+CDKN1A,-2.12,0.000095,Cyclin Dependent Kinase Inhibitor 1A (p21). Downregulated cell-cycle arrest checkpoint controller.
+TGFB1,1.52,0.0045,Transforming Growth Factor Beta 1. Dual-role cytokine mediating tissue remodeling.
+FN1,2.65,0.000082,Fibronectin 1. Extracellular matrix glycoprotein upregulated during tissue repair and EMT.
+MMP2,2.34,0.00021,Matrix Metallopeptidase 2. Upregulated protease involved in cell migration and remodeling.
+CDH1,-2.48,0.000011,Cadherin 1 (E-Cadherin). Cell-cell junction adhesion glycoprotein heavily downregulated.
+VIM,3.12,0.00000045,Vimentin. Mesenchymal intermediate filament protein strongly upregulated.
+LDHA,2.05,0.00062,Lactate Dehydrogenase A. Upregulated enzyme fueling glycolysis and metabolic shifting.
+HK2,2.94,0.0000038,Hexokinase 2. Catalyzes the first rate-limiting step of glycolysis.
+GAPDH,0.02,0.85,Glyceraldehyde-3-Phosphate Dehydrogenase. Housekeeping baseline standard showing no differential change.
+ACTB,-0.04,0.91,Actin Beta. Cytoskeletal housekeeping gene showing stable baseline expression.

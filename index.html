@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Gene Expression Visualizer | Bioinformatics Portfolio</title>
+  <meta name="description" content="An interactive, high-fidelity bioinformatics dashboard visualizing differential gene expression (RNA-Seq) with Volcano Plots, Heatmaps, and custom data importing. Built for portfolio presentation.">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Dashboard Container -->
+  <div class="app-container">
+    
+    <!-- 1. Header Section -->
+    <header>
+      <div class="brand-section">
+        <span class="brand-tag">B.Sc. Biotechnology Portfolio Project</span>
+        <h1 class="brand-title">Gene Expression Visualizer</h1>
+      </div>
+      <div class="header-actions">
+        <button id="edu-center-toggle" class="btn-primary" aria-label="Open Bioinformatics Learning Center">
+          💡 Learn Bioinformatics
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. Main Dashboard Grid -->
+    <main class="dashboard-grid">
+      
+      <!-- 2.1 Left Column: Sidebar Controls -->
+      <aside class="sidebar">
+        
+        <!-- Dataset Panel -->
+        <section class="panel" aria-labelledby="lbl-dataset-panel">
+          <h2 id="lbl-dataset-panel" class="panel-title">🧬 Import & Selection</h2>
+          
+          <!-- Dropdown Selector -->
+          <div class="control-group">
+            <label for="dataset-select" class="control-label">Choose Dataset</label>
+            <select id="dataset-select" name="dataset">
+              <option value="breast_cancer" selected>🎀 Breast Cancer RNA-Seq</option>
+              <option value="plant_drought">🌿 Plant Drought Stress</option>
+              <option value="covid_response">🦠 COVID-19 Immune Response</option>
+            </select>
+          </div>
+
+          <!-- Custom CSV Uploader -->
+          <div class="control-group">
+            <label class="control-label">Upload Custom Data</label>
+            <div class="file-upload-wrapper">
+              <div class="file-upload-btn">
+                <span>📁 Select CSV/TSV File</span>
+                <span style="font-size: 9px; color: var(--text-muted);">Needs: Gene, Log2FC, PValue columns</span>
+              </div>
+              <input type="file" id="csv-file-input" accept=".csv,.tsv,.txt" aria-label="Upload custom differential gene expression file">
+            </div>
+          </div>
+        </section>
+
+        <!-- Threshold Controls Panel -->
+        <section class="panel" aria-labelledby="lbl-thresholds-panel">
+          <h2 id="lbl-thresholds-panel" class="panel-title">🎛️ Filter Thresholds</h2>
+          
+          <!-- Log2FC Slider -->
+          <div class="control-group">
+            <label for="fc-slider" class="control-label">
+              <span>Log₂ Fold Change |FC|</span>
+              <span id="fc-val" class="value-bubble">1.50</span>
+            </label>
+            <input type="range" id="fc-slider" min="0.1" max="3.0" step="0.05" value="1.50">
+            <span style="font-size: 9px; color: var(--text-muted); text-align: right; display: block;">
+              (Filters genes by ratio of expression change)
+            </span>
+          </div>
+
+          <!-- P-Value Slider (-log10 format) -->
+          <div class="control-group" style="margin-top: 10px;">
+            <label for="p-slider" class="control-label">
+              <span>P-value Threshold</span>
+              <span id="p-val" class="value-bubble">0.050</span>
+            </label>
+            <!-- Slider represents -log10(p-value) from 0 (p=1) to 5 (p=0.00001) -->
+            <input type="range" id="p-slider" min="0" max="5" step="0.05" value="1.30">
+            <span style="font-size: 9px; color: var(--text-muted); text-align: right; display: block;">
+              (Filters by statistical significance)
+            </span>
+          </div>
+        </section>
+
+        <!-- Statistics Summary Panel -->
+        <section class="panel" aria-labelledby="lbl-statistics-panel">
+          <h2 id="lbl-statistics-panel" class="panel-title">📊 Significance Summary</h2>
+          
+          <div class="stat-item">
+            <span class="stat-label">Total Analyzed Transcripts</span>
+            <span id="stat-total" class="stat-val">0</span>
+          </div>
+          
+          <div class="stat-item" style="margin-top: 6px;">
+            <span class="stat-label"><span class="dot up"></span>Upregulated Genes</span>
+            <span id="stat-up" class="stat-val" style="color: var(--color-up);">0</span>
+          </div>
+
+          <div class="stat-item">
+            <span class="stat-label"><span class="dot down"></span>Downregulated Genes</span>
+            <span id="stat-down" class="stat-val" style="color: var(--color-down);">0</span>
+          </div>
+
+          <div class="stat-item">
+            <span class="stat-label"><span class="dot ns"></span>Non-Significant Change</span>
+            <span id="stat-ns" class="stat-val" style="color: var(--text-secondary);">0</span>
+          </div>
+
+          <!-- Graphical percentage breakdown segment bar -->
+          <div class="stat-bar-graph" aria-label="Statistical representation bar">
+            <div id="bar-up" class="stat-bar-segment up" style="width: 0%;"></div>
+            <div id="bar-down" class="stat-bar-segment down" style="width: 0%;"></div>
+            <div id="bar-ns" class="stat-bar-segment ns" style="width: 0%;"></div>
+          </div>
+        </section>
+        
+      </aside>
+
+      <!-- 2.2 Right Column: Dashboard Workspace -->
+      <section class="main-workspace">
+        
+        <!-- Left Sub-Col: Plot Panels -->
+        <div class="view-board">
+          
+          <!-- View Tabs Header -->
+          <div class="tab-navigation" role="tablist">
+            <button id="tab-volcano" class="tab-btn active" role="tab" aria-selected="true" aria-controls="volcano-tab-view">
+              🌋 Volcano Plot
+            </button>
+            <button id="tab-heatmap" class="tab-btn" role="tab" aria-selected="false" aria-controls="heatmap-tab-view">
+              Grid Heatmap
+            </button>
+          </div>
+
+          <!-- View 1: Volcano Plot View -->
+          <div id="volcano-tab-view" class="view-panel" style="display: block;">
+            
+            <!-- Metadata summary context banner -->
+            <div class="panel" style="border-radius: 12px; gap: 8px; margin-bottom: 12px; padding: 14px;">
+              <h3 id="dataset-title" style="font-size: 15px; font-family: var(--font-heading);">Dataset Title</h3>
+              <p id="dataset-subtitle" style="font-size: 11px; color: var(--accent-purple); font-weight: 600;">Subtitle Info</p>
+              <p id="dataset-description" style="font-size: 11px; color: var(--text-secondary); line-height: 1.4;">Description</p>
+            </div>
+
+            <!-- Chart Canvas Container -->
+            <div class="panel" style="padding: 10px;">
+              <div id="volcano-container" class="chart-container">
+                <!-- SVG Volcano Plot draws here -->
+              </div>
+            </div>
+
+            <!-- Helpful tip -->
+            <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px; padding-left: 5px;">
+              💡 <strong>Usage Tip:</strong> Drag the sliders or type in the search bar below. Click any gene dot to load its cellular details, genomic pathway, and profile bar chart.
+            </div>
+          </div>
+
+          <!-- View 2: Expression Heatmap View -->
+          <div id="heatmap-tab-view" class="view-panel" style="display: none;">
+            
+            <!-- Heatmap controls strip -->
+            <div class="panel" style="border-radius: 12px; gap: 12px; margin-bottom: 12px; padding: 14px; display: flex; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+              <div class="control-group" style="width: 200px;">
+                <label for="color-select" class="control-label" style="margin-bottom: 4px;">Color Palette</label>
+                <select id="color-select" style="padding: 6px 10px; font-size: 12px;">
+                  <option value="coolwarm" selected>🔵 Cool-to-Warm (Standard)</option>
+                  <option value="viridis">🟣 Viridis (Colorblind safe)</option>
+                  <option value="redgreen">🟢 Green-to-Red (Classic)</option>
+                  <option value="magma">⚫ Magma High-Contrast</option>
+                </select>
+              </div>
+
+              <!-- Heatmap metadata scale block -->
+              <div class="heatmap-scale-bar" style="margin-top: 0; padding: 6px 12px; width: fit-content; background: rgba(15,23,42,0.6);">
+                <span>Low Rel Expression (-2)</span>
+                <div id="color-gradient-legend" class="heatmap-scale-gradient" style="background: linear-gradient(to right, #3b4cc0, #1e2230, #b40426);"></div>
+                <span>High Rel Expression (+2)</span>
+              </div>
+            </div>
+
+            <!-- Heatmap Canvas Container -->
+            <div class="panel" style="padding: 10px;">
+              <div id="heatmap-container" class="chart-container" style="height: 520px;">
+                <!-- SVG Heatmap grid draws here -->
+              </div>
+            </div>
+
+            <!-- Heatmap normalization context explanation -->
+            <div class="metadata-box" style="margin-top: 10px; border-radius: 6px;">
+              🧪 <strong>Row Z-Score Normalization Applied:</strong> Heatmaps represent relative transcript abundance. Each gene's raw expression values are mathematically standardized to a Z-score (deviation from the gene's average across samples). This highlights changes across experimental conditions, regardless of absolute gene counts.
+            </div>
+          </div>
+
+          <!-- Bottom Panel: Search Strip -->
+          <div class="panel" style="padding: 14px; border-radius: 12px;">
+            <div class="control-group" style="display: flex; flex-direction: row; align-items: center; gap: 12px;">
+              <label for="gene-search" style="font-size: 12px; font-weight: 700; color: var(--text-primary); text-wrap: nowrap;">
+                🔍 Highlight Gene:
+              </label>
+              <input type="text" id="gene-search" placeholder="Type Gene Symbol (e.g. MKI67, IL6, RD29A)..." aria-label="Search gene symbol to highlight on charts">
+            </div>
+          </div>
+          
+        </div>
+
+        <!-- Right Sub-Col: Gene Biological Details Panel -->
+        <aside class="detail-panel">
+          
+          <div class="panel" style="height: 100%; display: flex; flex-direction: column;">
+            <h2 class="panel-title">ℹ️ Gene Profile Details</h2>
+            
+            <!-- Panel Empty State (Before select) -->
+            <div id="gene-details-empty" class="empty-details-card">
+              <span style="font-size: 40px;">🔬</span>
+              <p style="font-weight: 600; font-size: 14px; color: var(--text-primary);">No Gene Selected</p>
+              <p style="font-size: 11px; line-height: 1.4;">Click any biological dot on the Volcano Plot or a row on the Heatmap to load molecular pathways, database links, and profile charts.</p>
+            </div>
+
+            <!-- Panel Active State -->
+            <div id="gene-details-active" style="display: none; flex: 1;">
+              
+              <!-- Gene Title Info -->
+              <div style="border-bottom: 1px solid var(--border-light); padding-bottom: 12px; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span id="detail-symbol" class="detail-header-symbol">MKI67</span>
+                  <div id="detail-regulation"><!-- Regulatory Badge --></div>
+                </div>
+                <div id="detail-name" class="detail-header-name">Marker of Proliferation Ki-67</div>
+              </div>
+
+              <!-- Statistics values -->
+              <div class="detail-stats-grid">
+                <div class="detail-stat-card">
+                  <div class="detail-stat-lbl">Log₂ Fold Change</div>
+                  <div id="detail-fc" class="detail-stat-val">+3.84</div>
+                </div>
+                <div class="detail-stat-card">
+                  <div class="detail-stat-lbl">P-value</div>
+                  <div id="detail-p" class="detail-stat-val">1.2e-8</div>
+                </div>
+              </div>
+
+              <!-- Cellular Function description -->
+              <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px;">
+                <span class="control-label">Cellular Function Description</span>
+                <p id="detail-desc" style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; background: rgba(15,23,42,0.3); padding: 10px; border-radius: 8px; border: 1px solid var(--border-light);">
+                  Gene description loads here...
+                </p>
+              </div>
+
+              <!-- Cellular Pathways -->
+              <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px;">
+                <span class="control-label">Associated Metabolic Pathways</span>
+                <div id="detail-pathways" class="pathways-container">
+                  <!-- Chips load here -->
+                </div>
+              </div>
+
+              <!-- Bar Chart comparing averages -->
+              <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 6px;">
+                <span class="control-label">Expression Profile Comparison</span>
+                <div id="bar-container" class="expression-profile-chart">
+                  <!-- Dynamic SVG bar chart draws here -->
+                </div>
+                <span style="font-size: 8.5px; color: var(--text-muted); font-style: italic; text-align: center; display: block;">
+                  *Bars show Group Averages. Vertical bars represent Standard Error (SEM). Individual dots represent separate biological replicates.
+                </span>
+              </div>
+
+              <!-- Bioinformatics Databases External Links -->
+              <div style="margin-top: 16px; border-top: 1px solid var(--border-light); padding-top: 12px;">
+                <span class="control-label">NCBI & UniProt Integration</span>
+                <div class="external-links">
+                  <a id="detail-uniprot" href="#" target="_blank" rel="noopener" class="external-link">UniProt Profile</a>
+                  <a id="detail-ncbi" href="#" target="_blank" rel="noopener" class="external-link">NCBI GenBank Profile</a>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+          
+        </aside>
+
+      </section>
+
+    </main>
+    
+  </div>
+
+  <!-- 3. Sliding Panel: Bioinformatics Learning Center Drawer -->
+  <div id="edu-center-panel" class="sliding-drawer" role="dialog" aria-modal="true" aria-labelledby="edu-drawer-title">
+    
+    <div class="drawer-header">
+      <h2 id="edu-drawer-title" class="drawer-title">💡 Bioinformatics Learning Center</h2>
+      <button id="edu-close" class="btn-close" aria-label="Close panel">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+      
+      <!-- Section 1 -->
+      <article class="edu-section">
+        <h3 class="edu-section-title">What is Transcriptomics?</h3>
+        <div class="edu-card">
+          <p style="font-size: 12.5px; color: var(--text-secondary);">
+            Every cell in an organism contains the exact same DNA blueprint. What makes a brain cell different from a liver cell—or a healthy cell different from a cancer cell—is which genes are active and being transcribed into **messenger RNA (mRNA)**.
+          </p>
+          <p style="font-size: 12.5px; color: var(--text-secondary); margin-top: 8px;">
+            **RNA Sequencing (RNA-Seq)** is a high-throughput biotechnology that counts these transcripts. By comparing counts under different conditions (like Healthy vs. Tumors), we determine which cellular machinery has been abnormally turned "on" (upregulated) or "off" (downregulated).
+          </p>
+        </div>
+      </article>
+
+      <!-- Section 2 -->
+      <article class="edu-section">
+        <h3 class="edu-section-title">Deconstruct the Volcano Plot</h3>
+        <div class="edu-card">
+          <p style="font-size: 12.5px; color: var(--text-secondary);">
+            A Volcano Plot displays thousands of gene analysis results at a glance. It maps two crucial factors:
+          </p>
+          <div class="edu-formula">
+            X-Axis: Log₂ Fold Change &nbsp;|&nbsp; Y-Axis: -Log₁₀ P-value
+          </div>
+          <ul style="font-size: 12px; color: var(--text-secondary); padding-left: 18px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px;">
+            <li>
+              <strong class="edu-highlight">Log₂ Fold Change (Magnitude):</strong> Standardizes differences in expression ratios. A value of <code style="color:var(--accent-cyan);">+1.0</code> represents a 2-fold increase (expression doubled). A value of <code style="color:var(--accent-cyan);">-1.0</code> represents a 2-fold decrease (expression halved).
+            </li>
+            <li>
+              <strong class="edu-highlight">-Log₁₀ P-value (Significance):</strong> The higher a dot is on the vertical axis, the more statistically trustworthy the reading is. A standard limit is P = 0.05, which is <code style="color:var(--accent-purple);">1.30</code> on the slider. Higher numbers indicate lower chances of scientific error.
+            </li>
+            <li>
+              <strong class="edu-highlight">Regulation Colors:</strong> Emerald green dots on the upper-right represent active, upregulated genes (highly expressed in disease/treatment). Crimson dots on the upper-left represent active, downregulated genes.
+            </li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- Section 3 -->
+      <article class="edu-section">
+        <h3 class="edu-section-title">Deconstruct the Expression Heatmap</h3>
+        <div class="edu-card">
+          <p style="font-size: 12.5px; color: var(--text-secondary);">
+            A Heatmap represents transcript levels as colors rather than columns. Since some genes are naturally expressed in thousands of counts (e.g., GAPDH) while signaling kinases are expressed in double digits, heatmaps normalize row values to Z-scores:
+          </p>
+          <div class="edu-formula">
+            Z = (Count - Row Mean) / Row Standard Deviation
+          </div>
+          <p style="font-size: 12.5px; color: var(--text-secondary); margin-top: 8px;">
+            By coloring cells based on Z-score deviation (standardized scale of low vs. high relative expression), we instantly see signature patterns. Under-expression matches cool colors, while over-expression maps to warm colors.
+          </p>
+        </div>
+      </article>
+
+      <!-- Section 4 -->
+      <article class="edu-section">
+        <h3 class="edu-section-title">Biotech & Medical Applications</h3>
+        <div class="edu-card">
+          <p style="font-size: 12.5px; color: var(--text-secondary);">
+            Bioinformatics visualizers like this are key tools in:
+          </p>
+          <ul style="font-size: 12px; color: var(--text-secondary); padding-left: 18px; margin-top: 6px; display: flex; flex-direction: column; gap: 4px;">
+            <li>🔬 <strong class="edu-highlight">Oncology Subtyping:</strong> Identifying diagnostic biomarker patterns (like finding ESR1/PGR negative status in aggressive breast cancers).</li>
+            <li>💊 <strong class="edu-highlight">Pharmacogenomics:</strong> Observing if drug molecules alter pathways and effectively suppress disease signatures.</li>
+            <li>🌾 <strong class="edu-highlight">Agricultural Biotech:</strong> Breeding resilient crops (like drought-resistant mutant crops) by locating molecular stress pathways.</li>
+          </ul>
+        </div>
+      </article>
+
+    </div>
+    
+  </div>
+
+  <!-- Javascript Modules (Ordered by dependency) -->
+  <script src="data.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
